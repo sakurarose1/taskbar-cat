@@ -1,0 +1,8 @@
+# Optional numbers. Remove the # in front of a line to use it.
+# size=1              bigger or smaller cat: 1.5 = one and a half times
+# walk_frames=20      how many frames art/walk.png has (MakeStrip prints it)
+# walk_frame_ms=125   time per walk frame
+# walk_step=22.8      raise if his paws slide backwards, lower if they slide forwards
+# walk_size=0.85      size of the walking cat next to the sitting one
+# loaf_frames=54      how many frames art/loaf.png has (needed if you add a loaf)
+# loaf_frame_ms=125   time per loaf frame
