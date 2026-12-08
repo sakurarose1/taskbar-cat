@@ -113,7 +113,7 @@ powershell -ExecutionPolicy Bypass -File tools\video-sound.ps1 -Video C:\full\pa
 To turn an mp3 into a WAV the app can play:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\sound-to-wav.ps1 -In C:ull\path\meow.mp3 -OutDir C:ull\pathrt -Name click.wav
+powershell -ExecutionPolicy Bypass -File tools\sound-to-wav.ps1 -In C:\full\path\meow.mp3 -OutDir C:\full\path\art -Name click.wav
 ```
 
 ## How it works
