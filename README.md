@@ -4,6 +4,10 @@ A little pixel cat that lives on your Windows taskbar. It walks, runs, sits, sle
 
 **The cat is not included.** You add pictures of your own cat, then build the app. That takes one command and needs no installs.
 
+## Ready-made example
+
+Want to try it without building? Download [ready-made/OrangeCat.zip](ready-made/OrangeCat.zip), unzip it and double-click `TaskbarCat.exe`. It is an orange cat with the basic poses.
+
 ## What you need
 
 - Windows 10 or 11
