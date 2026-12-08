@@ -6,7 +6,7 @@ A little pixel cat that lives on your Windows taskbar. It walks, runs, sits, sle
 
 ## Ready-made example
 
-Want to try it without building? Download [ready-made/OrangeCat.zip](ready-made/OrangeCat.zip), unzip it and double-click `TaskbarCat.exe`. It is an orange cat with the basic poses.
+Want to try it without building? Download [ready-made/OrangeCat.zip](ready-made/OrangeCat.zip), unzip it and double-click `TaskbarCat.exe`. It is an orange cat with the basic poses and a meow when you click it.
 
 ## What you need
 
@@ -31,7 +31,7 @@ Windows may show "Windows protected your PC" the first time, because the app is 
 
 - **Click** the cat: it plays. If it is asleep, it wakes and stretches.
 - **Drag** the cat: it hangs from your cursor and falls when you let go.
-- **Right-click** the cat: Chase cursor, Purr sound, Sleep, Quit.
+- **Right-click** the cat: Chase cursor, Sound, Sleep, Quit.
 - The cat only shows while the PC is **plugged in**. On battery it hides. A desktop PC counts as plugged in.
 
 ## The sprite sheet (required)
@@ -66,6 +66,7 @@ Add any of these to the `art` folder and build again.
 | `walk.png` | A smoother walk cut from a video (see below). |
 | `loaf.png` | The cat loafing, cut from a video (see below). |
 | `purr.wav` | A sound that loops while it loafs. |
+| `click.wav` | A sound it makes when you click it, for example a meow. |
 | `settings.txt` | Numbers to tune size and speed. The file explains each one. |
 
 ### A smoother walk or a loaf, from a video
@@ -107,6 +108,12 @@ To keep the sound of a video as `purr.wav`:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\video-sound.ps1 -Video C:\full\path\loaf.mp4 -OutDir C:\full\path\art -Name purr.wav
+```
+
+To turn an mp3 into a WAV the app can play:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\sound-to-wav.ps1 -In C:ull\path\meow.mp3 -OutDir C:ull\pathrt -Name click.wav
 ```
 
 ## How it works

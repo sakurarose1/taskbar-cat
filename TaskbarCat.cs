@@ -450,11 +450,15 @@ static class Purr
     static System.Media.SoundPlayer player;
     static bool playing;
 
-    static void Load()
+    static void Load() { player = Make("purr", Loudness, 3, ref Pet.PurrInfo); }
+
+    // Reads a 16-bit WAV that was built in, sets its loudness, fades its ends, and gets it ready to play.
+    // fadePart: the fade lasts 1/fadePart of a second. Null if the sound is not there.
+    public static System.Media.SoundPlayer Make(string resource, double loudness, int fadePart, ref string info)
     {
-        using (Stream r = Assembly.GetExecutingAssembly().GetManifestResourceStream("purr"))
+        using (Stream r = Assembly.GetExecutingAssembly().GetManifestResourceStream(resource))
         {
-            if (r == null) return;
+            if (r == null) return null;
             byte[] b = new byte[r.Length];
             int got = 0; while (got < b.Length) { int n = r.Read(b, got, b.Length - got); if (n <= 0) break; got += n; }
             // Find the format and the samples, turn the volume down, and fade both ends so the loop does not click.
@@ -467,13 +471,13 @@ static class Purr
                 if (id == "data") { data = pos + 8; len = Math.Min(sz, b.Length - data); break; }
                 pos += 8 + sz + (sz & 1);
             }
-            if (data < 0 || bits != 16) return;
-            int frames = len / (2 * ch), fade = rate / 3;
-            // The video's sound can be very quiet or loud: bring its loudest moment to a set level.
+            if (data < 0 || bits != 16) { info = resource + ": not a 16-bit WAV"; return null; }
+            int frames = len / (2 * ch), fade = Math.Max(1, rate / fadePart);
+            // A sound can be very quiet or loud: bring its loudest moment to a set level.
             int peak = 1;
             for (int i = data; i + 1 < data + len; i += 2) peak = Math.Max(peak, Math.Abs((int)BitConverter.ToInt16(b, i)));
-            double Volume = Math.Min(6, Loudness * 32767 / peak);
-            Pet.PurrInfo = "purr: " + ch + " ch, " + rate + " Hz, " + (frames / (double)rate).ToString("0.00") + " s, peak " + peak + ", gain x" + Volume.ToString("0.00");
+            double Volume = Math.Min(6, loudness * 32767 / peak);
+            info = resource + ": " + ch + " ch, " + rate + " Hz, " + (frames / (double)rate).ToString("0.00") + " s, peak " + peak + ", gain x" + Volume.ToString("0.00");
             for (int f = 0; f < frames; f++)
             {
                 double v = Volume;
@@ -486,8 +490,9 @@ static class Purr
                     b[i] = (byte)smp; b[i + 1] = (byte)(smp >> 8);
                 }
             }
-            player = new System.Media.SoundPlayer(new MemoryStream(b));
-            player.Load();
+            System.Media.SoundPlayer p = new System.Media.SoundPlayer(new MemoryStream(b));
+            p.Load();
+            return p;
         }
     }
 
@@ -507,6 +512,24 @@ static class Purr
         if (!playing) return;
         try { player.Stop(); } catch { }
         playing = false;
+    }
+}
+
+// The sound he makes when clicked (art/click.wav, optional).
+static class Meow
+{
+    static System.Media.SoundPlayer player;
+    static bool tried;
+    public static string Info = "click: not loaded";
+
+    public static void Play()
+    {
+        try
+        {
+            if (!tried) { tried = true; player = Purr.Make("click", 0.5, 100, ref Info); }
+            if (player != null) player.Play();
+        }
+        catch { }
     }
 }
 
@@ -557,7 +580,7 @@ class Pet : Form
         chaseItem = new ToolStripMenuItem("Chase cursor");
         chaseItem.Click += delegate { chase = !chase; chaseItem.Checked = chase; if (st == St.Sleep) Set(St.Stretch); };
         menu.Items.Add(chaseItem);
-        purrItem = new ToolStripMenuItem("Purr sound");
+        purrItem = new ToolStripMenuItem("Sound");
         purrItem.Checked = true;
         purrItem.Click += delegate { purrItem.Checked = !purrItem.Checked; if (!purrItem.Checked) Purr.Stop(); else if (st == St.Loaf) Purr.Start(); };
         menu.Items.Add(purrItem);
@@ -686,7 +709,8 @@ class Pet : Form
         lastJumpMs += dtMs;
         double ground = Ground();
 
-        if (chase && (st == St.Idle || st == St.Sit || st == St.Walk || st == St.Run))
+        // While chasing, he also breaks off playing: otherwise he stops for two seconds every time the cursor passes over him.
+        if (chase && (st == St.Idle || st == St.Sit || st == St.Walk || st == St.Run || st == St.Play))
         {
             Point c = Cursor.Position;
             double want = Math.Max(MinX(), Math.Min(MaxX(), c.X - Sprites.W / 2.0));
@@ -700,7 +724,7 @@ class Pet : Form
             {
                 dir = c.X >= x + Sprites.W / 2.0 ? 1 : -1;
                 if (c.Y < y - Sprites.H * 0.3 && c.Y > y - Sprites.H * 3 && lastJumpMs > 1500) Set(St.Jump);
-                else if (st == St.Run || st == St.Walk || stateMs > 1200) Set(c.Y >= y - Sprites.H * 0.3 ? St.Play : St.Sit);
+                else if (st == St.Run || st == St.Walk || (st != St.Play && stateMs > 1200)) Set(c.Y >= y - Sprites.H * 0.3 ? St.Play : St.Sit);
             }
         }
 
@@ -853,8 +877,8 @@ class Pet : Form
                 }
                 Set(St.Fall); vy = 0;
             }
-            else if (st == St.Sleep) Set(St.Stretch);          // a click wakes him
-            else if (OnGround()) Set(St.Play);                 // a click makes him paw
+            else if (st == St.Sleep) { Set(St.Stretch); if (purrItem.Checked) Meow.Play(); }          // a click wakes him
+            else if (OnGround()) { Set(St.Play); if (purrItem.Checked) Meow.Play(); }                 // a click makes him paw
         }
         base.OnMouseUp(e);
     }
@@ -886,7 +910,7 @@ static class Program
         try
         {
             Sprites.Load(0.32 * dpi);       // 0.32 = a cat about 95 px tall sitting, on a 100% display
-            if (args.Length == 2 && args[0] == "--dump") { Sprites.Dump(args[1]); Purr.Start(); Purr.Stop(); File.AppendAllText(Path.Combine(args[1], "info.txt"), Pet.PurrInfo + "\r\n"); return; }
+            if (args.Length == 2 && args[0] == "--dump") { Sprites.Dump(args[1]); Purr.Start(); Purr.Stop(); Meow.Play(); System.Threading.Thread.Sleep(50); File.AppendAllText(Path.Combine(args[1], "info.txt"), Pet.PurrInfo + "\r\n" + Meow.Info + "\r\n"); return; }
             GC.Collect();                   // the full-size sheet is no longer needed
         }
         catch (Exception ex)

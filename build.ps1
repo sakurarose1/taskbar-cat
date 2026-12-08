@@ -14,6 +14,7 @@ $wanted = @(
     @('annoyed', 'annoyed.png', 'annoyed.jpg', 'annoyed.jpeg'),
     @('loaf', 'loaf.png'),
     @('purr', 'purr.wav'),
+    @('click', 'click.wav'),
     @('settings', 'settings.txt')
 )
 $res = @()
